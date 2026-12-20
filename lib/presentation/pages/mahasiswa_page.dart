@@ -6,13 +6,66 @@ import 'package:pertemuan4/presentation/bloc/mahasiswa_bloc.dart';
 import 'package:pertemuan4/presentation/bloc/mahasiswa_event.dart';
 import 'package:pertemuan4/presentation/bloc/mahasiswa_state.dart';
 
-class MahasiswaPage extends StatelessWidget {
-  const MahasiswaPage({super.key});
+class MahasiswaPage extends StatefulWidget {
+  final String selectedDatabase;
+  final ValueChanged<String?> onDatabaseChanged;
+  final Future<void> Function() onSync;
+
+  const MahasiswaPage({
+    super.key,
+    required this.selectedDatabase,
+    required this.onDatabaseChanged,
+    required this.onSync,
+  });
+
+  @override
+  State<MahasiswaPage> createState() => _MahasiswaPageState();
+}
+
+class _MahasiswaPageState extends State<MahasiswaPage> {
+  bool isSyncing = false;
+
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<MahasiswaBloc>();
     return Scaffold(
-      appBar: AppBar(title: const Text("Data Mahasiswa")),
+      appBar: AppBar(
+        title: const Text("Data Mahasiswa"),
+        actions: [
+          DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: widget.selectedDatabase,
+              dropdownColor:
+                  Theme.of(context).appBarTheme.backgroundColor ??
+                  Theme.of(context).colorScheme.primary,
+              style: const TextStyle(color: Colors.black),
+              items: const [
+                DropdownMenuItem(value: "sqlite", child: Text("SQLite")),
+                DropdownMenuItem(value: "mysql", child: Text("MySQL")),
+              ],
+              onChanged: widget.onDatabaseChanged,
+            ),
+          ),
+          const SizedBox(width: 8),
+          isSyncing
+              ? const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  ),
+                )
+              : IconButton(
+                  tooltip: "Sinkronkan MySQL dan SQLite",
+                  icon: const Icon(Icons.sync),
+                  onPressed: _sync,
+                ),
+        ],
+      ),
       body: BlocBuilder<MahasiswaBloc, MahasiswaState>(
         builder: (context, state) {
           if (state is MahasiswaInitial || state is MahasiswaLoading) {
@@ -67,6 +120,30 @@ class MahasiswaPage extends StatelessWidget {
         child: const Icon(Icons.add),
       ),
     );
+  }
+
+  Future<void> _sync() async {
+    setState(() {
+      isSyncing = true;
+    });
+    try {
+      await widget.onSync();
+      if (!mounted) return;
+      context.read<MahasiswaBloc>().add(LoadMahasiswaEvent());
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Sinkronisasi SQLite dan MySQL selesai")),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) {
+        setState(() {
+          isSyncing = false;
+        });
+      }
+    }
   }
 
   void _showForm(BuildContext context, MahasiswaBloc bloc, {Mahasiswa? mhs}) {
