@@ -35,9 +35,7 @@ class _MahasiswaPageState extends State<MahasiswaPage> {
           DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: widget.selectedDatabase,
-              dropdownColor:
-                  Theme.of(context).appBarTheme.backgroundColor ??
-                  Theme.of(context).colorScheme.primary,
+              dropdownColor: Colors.white,
               style: const TextStyle(color: Colors.black),
               items: const [
                 DropdownMenuItem(value: "sqlite", child: Text("SQLite")),
